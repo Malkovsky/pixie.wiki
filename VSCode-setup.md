@@ -86,4 +86,4 @@ Usually GCC/Clang are provided with the gdb and VSCode picks it up automatically
 
 `pretty-printing` options fix the common issue with exploring C++ containers during execution breaks.
 
-<img width="1651" height="871" alt="image" src="https://github.com/user-attachments/assets/a50d5fca-9eb2-417a-99ad-261b6966becd" />
+<img width="817" height="680" alt="image" src="https://github.com/user-attachments/assets/0793e85e-07a7-4a16-8628-ebdf6eb3e605" />
