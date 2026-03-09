@@ -75,6 +75,23 @@ More importantly than a non-uniformity of RAM is the fact that it is much slower
 
 When for example you perform a linear scan of an array with some processing over its elements the combination of caching (e.g. extracting/storing the data from the lower caches if accessed recently) and prefetching (preemtively store blocks of data that are likely to be accessed in the near future) is performed. Notably the access pattern of linear scan for an array is easily predicted while linear scan for a list is not, this is actually one of the reason linked list is not recommended anywhere.
 
+## Address alignment
+
+A little bit more details should be made about CPU-CACHE-RAM interaction. The basic unit cache operates on is *cache line* which is 64-byte block on most CPUs, for the reasons I don't completely understand cache works only with the aligned addresses from the RAM, i.e. RAM is virtually divided into blocks of cache line size, when a particular data is requested from the RAM it loads all the corresponding cache lines containing the data. There is a small problem with this approach: suppose that you have an array of some objects and you want to process them in batches using SIMD instructions, lets say that we use 512-bit instructions of AVX-512 and the cache line size is also 512 bit. If the array beginning is aligned with the beginning of a cache line block than a single batch processing would require a single cache line load/store + corresponding processing but if the array is not aligned -- the result is two load/stores. This would not be the problem in linear scan but if the access is isolated -- this might lead to significant performance degradation.
+
+To guarantee address alignment C++17 provides `std::aligned_alloc` allocation function parametrized by the alignment requirement and `alignas(...)` specificator.
+
+## False sharing 
+
+Last but not least, this is the common problem that might occur when using multiple threads over multiple cores. Suppose that we are trying to use several threads to use multiple cores of our CPU. Recall that each core has it's own L1 cache (and L2 typically) and shared L3 cache. There is a particular problem with the local L1 caches when threads write to a shared memory: when one thread writes to a cache line and the other thread reads from the same cache line the write operation should be loaded into the RAM and after that the read operation should reload it from RAM. Note that this is not the result of ``race'', this happens even when the threads work with the isolated regions of memory, here's the minimal example
+```cpp
+for (int i = 0; i < arr.size(); i += thread_count) {
+  for (int t = 0; t < thread_count; ++t) {
+    DoWorkInSeperateThread(arr[i + t]);
+  }
+}
+```
+
 # Diagnostic tools
 
 Ok, we now ready to optimize our code but first we need to track bottlenecks.
