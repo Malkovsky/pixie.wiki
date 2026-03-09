@@ -49,6 +49,32 @@ Ok, we now know how to produce relatively reliable code but we still need some m
 
 ## CPU processes things sequentially ... or is it?
 
+If you ever ready any articles describing the difference between GPU and CPU the first thing they would tell you is that GPU is designed for mass parallelism while CPU is designed for sequential computations. While it is true, indeed, this is *some* parallelism in CPU which is not so powerful as in GPU but still very important, it comes from the following:
+
+- **Multiple cores**: probably the most obvious one
+- **Multiple logical units**: inside a single core there are typically more than one unit that actually performs something: arithmetic units (ALU), floating unit (FPU), branch predictors, some specialized units like crypto and so on
+- **SIMD units**: these units are worth separate mention, most of the computations are performed via arithmetics over machine words which are most often 64-bit integers. In some special cases when we want to perform a single operation over several multiple data elements (i.e. *SIMD* for single instruction multiple data) it can be assembled into a single instruction over 128/256/512 registers. One can expect 256 registers to be available on most modern Intels and 512 registers to be state of the art in the near future for a long time.
+
+I'm not quite qualified to describe in details how CPU pipeline works but what I'm sure of is proper usage of the above can easily achieve x10-x100 speedups of the same code, a lot of C++ compile optimization come from reshuffling of the assembly instructions. Still, techniques like loop unrolling or manual programming of SIMDs is viable.
+
+## RAM stands for *random access memory* ... or is it?
+
+The initial idea behind RAM is that CPU has a uniform access to any of it cells but in reality the access is not uniform. It is *uniform enough* but the typical reference numbers for access latency is 70-120 ns. Yet again I'm not qualified to describe in details how memory work and I refer to [What Every Programmer Should Know About Memory](http://codelabs.ru/reading/drepper-wepskam.pdf) for this.
+
+More importantly than a non-uniformity of RAM is the fact that it is much slower than the CPU, for example frequency on Intel processors range is ~1-6GHz, i.e. 0.2-1.0 ns per cycle while RAM access is ~100ns. This difference is the main motivation behind the CPU caches: we need some fast intermediate storage to store data. There's a simple law applied to any memory storage: *the more the storage is the slower it can be accessed*. The CPU/RAM memory hierarchy is as follows:
+
+| Level (closest → farthest) | Typical size | Typical access time (cycles) | Typical access time (ns) | Notes |
+|---|---:|---:|---:|---|
+| Registers | ~0.5–4 KiB architectural state (ISA-dependent) | ~0–1 | ~0–0.3 | Operands are read as part of execution; effectively “free” vs cache/memory. |
+| L1 D-cache | ~32 KiB / core | ~3–5 | ~1.0–1.5 | Fastest data cache; 64B lines typical. |
+| L1 I-cache | ~32 KiB / core | ~3–5 (fetch side) | ~1.0–1.5 | Instruction fetch; usually similar scale to L1D. |
+| L2 cache | ~512 KiB – 2 MiB / core | ~10–16 | ~3–6 | Often private per core (or per small cluster). |
+| L3 / LLC (shared) | ~16–96 MiB (system-wide typical) | ~30–60 | ~10–25 | Shared across cores; varies by slice/mesh hop/chiplet topology. |
+| DRAM (local NUMA) | ~8–512+ GiB (system-wide) | ~150–300+ | ~60–120+ | Highly variable: row hits/misses, contention, controller queueing. |
+| DRAM (remote NUMA) | same | ~250–500+ | ~100–200+ | Extra interconnect hop(s); can be worse under load. |
+
+When for example you perform a linear scan of an array with some processing over its elements the combination of caching (e.g. extracting/storing the data from the lower caches if accessed recently) and prefetching (preemtively store blocks of data that are likely to be accessed in the near future) is performed. Notably the access pattern of linear scan for an array is easily predicted while linear scan for a list is not, this is actually one of the reason linked list is not recommended anywhere.
+
 # Diagnostic tools
 
 Ok, we now ready to optimize our code but first we need to track bottlenecks.
