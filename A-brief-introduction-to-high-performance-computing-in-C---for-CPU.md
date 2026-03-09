@@ -33,9 +33,27 @@ In performance critical code we probably want to use `operator[]` and a lot of o
 
 ## Build types
 
+Here's standard build variants (CMake style)
 
+- **Debug**: basic diagnostic build, can be run in something like gdb with ability to stop at any specific line on execution and inspect current state of program (variables, memory etc.), usually compiled with disabled optimizations `-O0`. 
+- **Release**: default build for production usage, uses `-O3` compile-time optimizations, usually it is ~10 times faster than debug. Due to these optimizations usually the debug is restricted as there is no clear correspondence between lines in source code and binary produced.
+- **RelWithDebInfo**: a diagnostic build with -O2 -g flags with slightly less optimized code then a Release build but is more clear when executed in debug mode or analyzed via profilers.
+- **AddressSanitize**: compiles/links with `-fsanitize=address -fno-omit-frame-pointer`, this sets the target program to be very sensitive to errors with memory usage. There are other sanitizers like UB or thread but address is most important for our case.
+- **Coverage**: builds with `--coverage` to later generate coverage reports, i.e. running tests and checking which source code lines were hit and which ones were not.
 
-### Benchmarks
+Release, RelWithDebInfo are for benchmarking/profiling, AddressSanitize, Coverage are for testing, Debug is, well, for debugging.
+
+# CPU basics
+
+Ok, we now know how to produce relatively reliable code but we still need some more knowledge about hardware before we start optimizing the code.
+
+## CPU processes things sequentially ... or is it?
+
+# Diagnostic tools
+
+Ok, we now ready to optimize our code but first we need to track bottlenecks.
+
+## Benchmarks
 
 Technically, one can organize benchmarks themselves by using `std::chrono::high_resolution_clock` but there's a lot of pitfalls with the benchmarking so it is recommended to use some standard libraries for that, here's the most common ones:
 
@@ -45,6 +63,11 @@ Technically, one can organize benchmarks themselves by using `std::chrono::high_
 
 These libraries provides common tools for benchmarking: structured output, proper statistics, warmups etc. Google benchmark for example contain a function `DoNotOptimize` to fix a common mistake in benchmarking where the code is optimized out by the compiler is it doesn't affect the result.
 
-### Profilers
+## Profilers
+
+### Linux/WSL
+
+The basic tool is the `perf` utility
+
 
  
