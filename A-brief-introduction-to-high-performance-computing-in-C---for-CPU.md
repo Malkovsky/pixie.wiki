@@ -150,7 +150,35 @@ Next, on the other side, if we start digging deeper and considering something su
 - Simplified computational models. There are some theoretic work that take into account additional aspects compared to traditional complexity based on Turing machine like for example machine word size, cache-oblivious algorithms or external memory model, a models that are good in both theory and practice are rare
 - There are still domains like cryptography where asymptotic complexity matters most
 
+Finally, a little but interesting example: i wrote earlier that quadratic sorting algorithms are better then logarithmic but there's very famous empirical fact that under 16 elements the insertion sort is the fastest and this is used in GCC, MSVC and were used at Clang as well prior to some discoveries from [AlphaDev](https://en.wikipedia.org/wiki/AlphaDev#LLVM_standard_sorting_library). 
 
+Anyway, the main point is, asymptotic complexity very important but a good engineer should know when it matters and when it is not.
 
+## Memory access patterns
 
- 
+The importance of this is a straight implication of the sections about RAM and CPU caches. The best example where this is the most important factor is matrix multiplication, consider *the textbook* implementation
+```cpp
+for (int i = 0; i < n; ++i) {
+  for (int j = 0; j < n; ++j) {
+    for (int k = 0; k < n; ++k) {
+      c[i][j] += a[i][k] * b[k][j];
+    }
+  }
+}
+```
+Here we assume that `a, b, c` are `std::vector<std::vector<float>>` or something similar, the implementation would hardly achieve 1% on any CPU due to very bad memory access pattern. Any manual on how to make matrix multiplication faster starts by changing loop order from `ikj` to `ijk` which changes bad column linear scan in the inner loop by a good row scan and leads to a performance improvement of 3-10x times! Achieving near 100% performance would require very precise control over dataflow between cache and registers + SIMD + multithreading + alternative matrix layouts (check for example this recent [video](https://www.youtube.com/watch?v=GHctcSBd6Z4) on the topic). And the important factor is non of this is a asymptotic optimization, moreover to my knowledge no subcubic algorithms for matrix multiplication are any good in practice expect probably some basic Strassen variants for large matrices.
+
+## Branching
+
+The branching problem is universal for any kind of pipeline/parallel execution. If you know in advance what you'll do next there's a possibility for optimization but if at some point you need the current state and decide what to do next depending on the state takes away the opportunity to plan ahead. Unfortunately it is also true for CPU. At some situations it is even more efficient to calculate both branches rather than stop to and check the state, for this reason the following construction
+```cpp
+c = condition * if_expression + !condition * else_expression;
+```
+is preferable over
+```cpp
+if (condition)
+  c = if_expression;
+else
+  c = else_expression;
+```
+In any way avoid unnecessary branching in performance critical code, C++20 provides attributes `[[likely]]` and `[[unlikely]]` by which developer can hint the compiler which branch is preferable for speculative execution, i.e. the optimization when one branch is executed and upon getting the condition result either proceeds on the correct prediction and discards on incorrect prediction.
