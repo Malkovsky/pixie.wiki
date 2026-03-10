@@ -91,6 +91,7 @@ for (int i = 0; i < arr.size(); i += thread_count) {
   }
 }
 ```
+Threads work with different elements but the due to alterative access pattern single cache line can easily contain data several threads tries to write to. For example, if `arr` contains 64-bit `int`'s with 64-byte cache line a single line will contains data 8 threads will operate on!
 
 # Diagnostic tools
 
@@ -110,7 +111,10 @@ These libraries provides common tools for benchmarking: structured output, prope
 
 ### Linux/WSL
 
-The basic tool is the `perf` utility
+The basic tool is the `perf` utility shipped with `linux-tools-generic`, the basic pipeline is:
+
+- `perf annotate <command>` which will run the <command> and collect profile data with some little overhead
+- 
 
 
  
