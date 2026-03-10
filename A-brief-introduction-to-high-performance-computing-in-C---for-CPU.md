@@ -141,6 +141,7 @@ Ok, we know how to find bottlenecks, we should be ready to optimize our code, he
 
 ## Asymptotic complexity
 
+Will all what I said above It might be surprising why I put *this* topic as the top priority I understand that. I don't have a precise data for that but I believe that the majority of software performance problems in general comes from misuse of standard containers, i.e. arrays, queues, stacks, hashtables, binary search trees etc, and I believe this to be true in any language. In most cases if binary search is applicable than it is either fast than the linear search or the problem will never become bottleneck, the same goes for quadratic and logarithmic sorting algorithms and many other things.
 
 
 
