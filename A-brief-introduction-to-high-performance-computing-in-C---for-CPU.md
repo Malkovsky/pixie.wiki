@@ -143,6 +143,12 @@ Ok, we know how to find bottlenecks, we should be ready to optimize our code, he
 
 Will all what I said above It might be surprising why I put *this* topic as the top priority I understand that. I don't have a precise data for that but I believe that the majority of software performance problems in general comes from misuse of standard containers, i.e. arrays, queues, stacks, hashtables, binary search trees etc, and I believe this to be true in any language. In most cases if binary search is applicable than it is either fast than the linear search or the problem will never become bottleneck, the same goes for quadratic and logarithmic sorting algorithms and many other things.
 
+Next, on the other side, if we start digging deeper and considering something sufficiently more complex than algorithms and data structures from STL we'll soon end up in the domain where good asymptotic complexity rarely translates to good practical performance. Unfortunately, in this aspect theory diverged from practice about 30 years ago. Here's the main reasons
+
+- Most of the simple and effective in both practice and theory were developed long time ago
+- Asymptotically better means better on infinity, sometimes it literally means infinity, so called [galactic algorithms](https://en.wikipedia.org/wiki/Galactic_algorithm) will never become practical even though best in theory
+- Simplified computational models. There are some theoretic work that take into account additional aspects compared to traditional complexity based on Turing machine like for example machine word size, cache-oblivious algorithms or external memory model, a models that are good in both theory and practice are rare
+- There are still domains like cryptography where asymptotic complexity matters most
 
 
 
