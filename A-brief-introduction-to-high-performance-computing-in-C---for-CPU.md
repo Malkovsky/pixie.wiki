@@ -91,7 +91,16 @@ for (int i = 0; i < arr.size(); i += thread_count) {
   }
 }
 ```
-Threads work with different elements but the due to alterative access pattern single cache line can easily contain data several threads tries to write to. For example, if `arr` contains 64-bit `int`'s with 64-byte cache line a single line will contains data 8 threads will operate on!
+Threads work with different elements but the due to alterative access pattern single cache line can easily contain data several threads tries to write to. For example, if `arr` contains 64-bit `int`'s with 64-byte cache line a single line will contains data 8 threads will operate on! A better variant would be
+```cpp
+for (int t = 0; t < thread_count; ++t) {
+  auto block_size = (arr.size() + thread_count - 1) / thread_count;
+  for (int i = 0; i < block_size && (i + t * block_size) < arr.size(); ++i) {
+    DoWorkInThread(arr[i + t * block_size], threads[t]);
+  }
+}
+```
+where some problems will only happen on block_boundaries, ideally one would want to isolate cache lines completely between the blocks.
 
 # Diagnostic tools
 
@@ -109,12 +118,32 @@ These libraries provides common tools for benchmarking: structured output, prope
 
 ## Profilers
 
+### Windows
+
+The methods described here will work on linux and I really recommend to use WSL/Linux anyway but if you need to do it on windows than **Intel VTune** is the best choice, if you work on Intel CPU go for VTune, unfortunately won't be as good for other processors. AMD has `uProf` but my experience with it was so horrible I recommend to go with any other option available.
+
+Note that you can always install WSL Linux subsystem on windows and do profiling there.
+
 ### Linux/WSL
 
 The basic tool is the `perf` utility shipped with `linux-tools-generic`, the basic pipeline is:
 
-- `perf annotate <command>` which will run the <command> and collect profile data with some little overhead
-- 
+- `perf record <command> -o <profile_dump>` which will run the <command> and collect profile data with some little overhead. Check the `--event` option for what exactly do you want: cycles, cache misses, branch mispredictions etc.
+- `perf annotate <profile_dump>` which will inspect the profile in command line interface but i suggest to use other tools like `hotspot`.
+
+Note that useful information will only be available if compiled in `RelWithDebInfo` mode, i.e. with `-O2 -g` flags. It is also notable that google benchmarks have internal support for hardware events. To enable it, set `BENCHMARK_ENABLE_LIBPFM=ON` and install `libpfm4-dev`. With this google benchmarks would aggregate requested hardware counters for the benchmarked functions.
+
+Another great linux options is **valgrind**: pretty much the same capabilities and easy to use, one problem: it's terribly slow, it will produce accurate measurements but the runtime will slowdown 10x times.
+
+# Optimization priorities
+
+Ok, we know how to find bottlenecks, we should be ready to optimize our code, here's last chink of what and why's, here's the recommended priority in descending order
+
+## Asymptotic complexity
+
+
+
+
 
 
  
